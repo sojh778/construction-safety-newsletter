@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>건설안전 뉴스레터 관리</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    /* ── 사이드바 ── */
+    .sidebar {
+      position: fixed; top: 0; left: 0;
+      width: 220px; height: 100vh;
+      background: #1a3a5c;
+      display: flex; flex-direction: column;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-logo h1 {
+      font-size: 15px; color: #fff; font-weight: 700; line-height: 1.4;
+    }
+    .sidebar-logo span {
+      font-size: 11px; color: #8ab4d8; display: block; margin-top: 4px;
+    }
+    .nav { padding: 16px 0; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 24px; font-size: 13px; color: #a8c8e8;
+      cursor: pointer; transition: all .15s; border-left: 3px solid transparent;
+      user-select: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+    .nav-item.active { background: rgba(240,165,0,0.12); color: #f0a500; border-left-color: #f0a500; }
+    .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* ── 메인 ── */
+    .main { margin-left: 220px; padding: 32px 36px; min-height: 100vh; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-title {
+      font-size: 20px; font-weight: 700; color: #1a3a5c;
+      margin-bottom: 24px; padding-bottom: 16px;
+      border-bottom: 2px solid #e4e8ef;
+    }
+
+    /* ── 카드 ── */
+    .card {
+      background: #fff; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      padding: 24px 28px; margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 13px; font-weight: 700; color: #555;
+      text-transform: uppercase; letter-spacing: .5px;
+      margin-bottom: 16px;
+    }
+
+    /* ── 스탯 그리드 ── */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat {
+      background: #fff; border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      padding: 20px 24px;
+    }
+    .stat-label { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #1a3a5c; }
+    .stat-sub { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+    /* ── 버튼 ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 6px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all .15s; text-decoration: none; font-family: inherit;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: #1a3a5c; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #0d2440; }
+    .btn-accent { background: #f0a500; color: #fff; }
+    .btn-accent:hover:not(:disabled) { background: #d49200; }
+    .btn-outline {
+      background: #fff; color: #1a3a5c;
+      border: 1px solid #c8d4e0;
+    }
+    .btn-outline:hover:not(:disabled) { background: #f4f6f8; }
+    .btn-danger { background: #e53935; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #c62828; }
+
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* ── 폼 ── */
+    .form-group { margin-bottom: 18px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; }
+    .form-hint { font-size: 11px; color: #999; margin-top: 4px; }
+    .form-control {
+      width: 100%; padding: 9px 12px; border: 1px solid #d4dce8;
+      border-radius: 6px; font-size: 13px; font-family: inherit;
+      transition: border-color .15s; background: #fafbfc; color: #1a1a2e;
+    }
+    .form-control:focus { outline: none; border-color: #1a3a5c; background: #fff; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ── 로그 ── */
+    .log-box {
+      background: #0d1117; border-radius: 8px;
+      padding: 16px; font-family: 'Consolas', monospace;
+      font-size: 12px; height: 260px; overflow-y: auto;
+    }
+    .log-entry { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+    .log-time { color: #555; margin-right: 8px; }
+    .log-info .log-msg { color: #79c0ff; }
+    .log-success .log-msg { color: #56d364; }
+    .log-warn .log-msg { color: #e3b341; }
+    .log-error .log-msg { color: #f85149; }
+
+    /* ── 미리보기 iframe ── */
+    .preview-frame {
+      width: 100%; height: 680px; border: none;
+      border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    }
+
+    /* ── 토스트 ── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: #1a3a5c; color: #fff;
+      padding: 12px 20px; border-radius: 8px;
+      font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+      transform: translateY(80px); opacity: 0;
+      transition: all .3s; z-index: 999; max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-left: 4px solid #56d364; }
+    #toast.error { border-left: 4px solid #f85149; }
+
+    /* ── 뱃지 ── */
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-ok { background: #d4edda; color: #155724; }
+    .badge-warn { background: #fff3cd; color: #856404; }
+    .badge-none { background: #f0f2f5; color: #888; }
+
+    /* ── 설정 저장 상태 ── */
+    #save-status { font-size: 12px; color: #56d364; margin-left: 12px; opacity: 0; transition: opacity .3s; }
+  </style>
+</head>
+<body>
+
+<!-- 사이드바 -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>건설안전 뉴스레터</h1>
+    <span>자동화 관리 시스템</span>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">📊</span> 대시보드
+    </div>
+    <div class="nav-item" data-page="preview">
+      <span class="nav-icon">📰</span> 뉴스 미리보기
+    </div>
+    <div class="nav-item" data-page="settings">
+      <span class="nav-icon">⚙️</span> 설정
+    </div>
+    <div class="nav-item" data-page="logs">
+      <span class="nav-icon">📋</span> 실행 로그
+    </div>
+  </div>
+</nav>
+
+<!-- 메인 -->
+<main class="main">
+
+  <!-- 대시보드 -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-title">대시보드</div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">수집 기사 수</div>
+        <div class="stat-value" id="stat-count">-</div>
+        <div class="stat-sub" id="stat-keyword">키워드: 건설안전</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">이메일 설정</div>
+        <div class="stat-value" style="font-size:16px;padding-top:6px;" id="stat-email">-</div>
+        <div class="stat-sub" id="stat-recipients">수신자 미설정</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">미리보기 파일</div>
+        <div class="stat-value" style="font-size:16px;padding-top:6px;" id="stat-preview">
+          {% if preview_exists %}
+            <span class="badge badge-ok">있음</span>
+          {% else %}
+            <span class="badge badge-none">없음</span>
+          {% endif %}
+        </div>
+        <div class="stat-sub">preview.html</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">빠른 실행</div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="runPreview()">📰 뉴스 미리보기 생성</button>
+        <button class="btn btn-accent" onclick="runSend()">✉️ 지금 바로 발송</button>
+      </div>
+      <p style="font-size:12px;color:#aaa;margin-top:14px;">
+        매주 월요일 오전 9시 자동 발송 — <code style="background:#f0f2f5;padding:2px 6px;border-radius:4px;">python scheduler.py</code> 실행 필요
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">실행 로그 (최근)</div>
+      <div class="log-box" id="dashboard-log">
+        <div style="color:#555;padding:8px 0;">로그가 없습니다.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 뉴스 미리보기 -->
+  <section class="page" id="page-preview">
+    <div class="page-title">뉴스 미리보기</div>
+    <div class="card">
+      <div class="btn-row" style="margin-bottom:16px;">
+        <button class="btn btn-primary" onclick="runPreview()">🔄 뉴스 새로 수집</button>
+        <a class="btn btn-outline" href="/preview-file" target="_blank" id="open-preview-btn">
+          🔗 새 탭에서 열기
+        </a>
+      </div>
+      <div id="preview-placeholder" style="text-align:center;padding:60px;color:#aaa;font-size:14px;">
+        {% if preview_exists %}
+          미리보기를 불러오는 중...
+        {% else %}
+          [뉴스 새로 수집] 버튼을 클릭하면 뉴스레터 미리보기가 여기에 표시됩니다.
+        {% endif %}
+      </div>
+      <iframe id="preview-frame" class="preview-frame" style="display:none;"></iframe>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="page" id="page-settings">
+    <div class="page-title">설정</div>
+    <div class="card">
+      <div class="card-title">Gmail 계정</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Gmail 주소</label>
+          <input class="form-control" id="cfg-gmail-user" type="email" placeholder="your@gmail.com" value="{{ settings.GMAIL_USER }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">앱 비밀번호</label>
+          <input class="form-control" id="cfg-gmail-pw" type="password" placeholder="xxxx-xxxx-xxxx-xxxx" value="{{ settings.GMAIL_APP_PASSWORD }}">
+          <div class="form-hint">Google 계정 → 보안 → 2단계 인증 → 앱 비밀번호</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">수신자</div>
+      <div class="form-group">
+        <label class="form-label">수신자 이메일 (쉼표로 구분)</label>
+        <input class="form-control" id="cfg-recipients" type="text" placeholder="a@example.com, b@example.com" value="{{ settings.RECIPIENTS }}">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">뉴스 수집</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">검색 키워드</label>
+          <input class="form-control" id="cfg-keyword" type="text" value="{{ settings.NEWS_KEYWORD }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">최대 기사 수</label>
+          <input class="form-control" id="cfg-count" type="number" min="5" max="50" value="{{ settings.NEWS_COUNT }}">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;">
+      <button class="btn btn-primary" onclick="saveSettings()">💾 설정 저장</button>
+      <span id="save-status">저장되었습니다 ✓</span>
+    </div>
+  </section>
+
+  <!-- 실행 로그 -->
+  <section class="page" id="page-logs">
+    <div class="page-title">실행 로그</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="card-title" style="margin:0;">최근 로그</span>
+        <button class="btn btn-outline" style="padding:6px 14px;font-size:12px;" onclick="clearLogs()">지우기</button>
+      </div>
+      <div class="log-box" id="full-log">
+        <div style="color:#555;padding:8px 0;">로그가 없습니다.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 토스트 -->
+<div id="toast"></div>
+
+<script>
+  // ── 페이지 전환 ──────────────────────────────────────────
+  const navItems = document.querySelectorAll('.nav-item');
+  const pages = document.querySelectorAll('.page');
+
+  navItems.forEach(item => {
+    item.addEventListener('click', () => {
+      navItems.forEach(n => n.classList.remove('active'));
+      pages.forEach(p => p.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('page-' + item.dataset.page).classList.add('active');
+
+      if (item.dataset.page === 'preview') loadPreviewFrame();
+    });
+  });
+
+  // ── 토스트 ───────────────────────────────────────────────
+  function toast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'show ' + type;
+    setTimeout(() => el.className = '', 3000);
+  }
+
+  // ── 로그 렌더링 ──────────────────────────────────────────
+  let _logs = [];
+
+  function renderLogs(logs, containerId) {
+    const box = document.getElementById(containerId);
+    if (!logs.length) {
+      box.innerHTML = '<div style="color:#555;padding:8px 0;">로그가 없습니다.</div>';
+      return;
+    }
+    box.innerHTML = logs.map(l => `
+      <div class="log-entry log-${l.level}">
+        <span class="log-time">${l.time}</span>
+        <span class="log-msg">${escHtml(l.message)}</span>
+      </div>`).join('');
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function fetchLogs() {
+    fetch('/api/logs').then(r => r.json()).then(logs => {
+      _logs = logs;
+      renderLogs(logs, 'dashboard-log');
+      renderLogs(logs, 'full-log');
+    });
+  }
+
+  function clearLogs() {
+    _logs = [];
+    renderLogs([], 'dashboard-log');
+    renderLogs([], 'full-log');
+  }
+
+  // ── 대시보드 스탯 ─────────────────────────────────────────
+  function fetchStats() {
+    fetch('/api/settings').then(r => r.json()).then(s => {
+      document.getElementById('stat-keyword').textContent = '키워드: ' + (s.NEWS_KEYWORD || '건설안전');
+      document.getElementById('stat-email').textContent = s.GMAIL_USER
+        ? '<span class="badge badge-ok">설정됨</span>'
+        : '<span class="badge badge-warn">미설정</span>';
+      document.getElementById('stat-email').innerHTML = s.GMAIL_USER
+        ? '<span class="badge badge-ok">설정됨</span>'
+        : '<span class="badge badge-warn">미설정</span>';
+      const rList = s.RECIPIENTS ? s.RECIPIENTS.split(',').filter(Boolean) : [];
+      document.getElementById('stat-recipients').textContent =
+        rList.length ? `수신자 ${rList.length}명` : '수신자 미설정';
+    });
+
+    fetch('/api/news-count').then(r => r.json()).then(d => {
+      document.getElementById('stat-count').textContent = d.count !== undefined ? d.count + '건' : '-';
+    }).catch(() => {
+      document.getElementById('stat-count').textContent = '-';
+    });
+  }
+
+  // ── 미리보기 ─────────────────────────────────────────────
+  function loadPreviewFrame() {
+    const frame = document.getElementById('preview-frame');
+    const placeholder = document.getElementById('preview-placeholder');
+    frame.src = '/preview-file?' + Date.now();
+    frame.style.display = 'block';
+    placeholder.style.display = 'none';
+    frame.onerror = () => {
+      frame.style.display = 'none';
+      placeholder.style.display = 'block';
+      placeholder.textContent = '[뉴스 새로 수집] 버튼을 클릭하면 뉴스레터 미리보기가 여기에 표시됩니다.';
+    };
+  }
+
+  // ── 실행 함수 ─────────────────────────────────────────────
+  function runPreview() {
+    toast('뉴스 수집 중...', 'info');
+    fetch('/api/preview', { method: 'POST' })
+      .then(() => {
+        pollLogs(10, () => {
+          toast('미리보기 생성 완료!', 'success');
+          document.getElementById('stat-preview').innerHTML =
+            '<span class="badge badge-ok">있음</span>';
+          // 미리보기 페이지에 있으면 자동 갱신
+          if (document.getElementById('page-preview').classList.contains('active')) {
+            setTimeout(loadPreviewFrame, 500);
+          }
+        });
+      });
+  }
+
+  function runSend() {
+    if (!confirm('지금 바로 뉴스레터를 발송하시겠습니까?')) return;
+    toast('발송 준비 중...', 'info');
+    fetch('/api/send', { method: 'POST' })
+      .then(() => {
+        pollLogs(15, () => toast('발송 완료!', 'success'));
+      });
+  }
+
+  // 로그에 success 또는 error 메시지가 나올 때까지 폴링
+  function pollLogs(maxTries, onSuccess) {
+    let tries = 0;
+    const prev = _logs.length;
+    const iv = setInterval(() => {
+      fetchLogs();
+      tries++;
+      const latest = _logs[0];
+      if (latest && (latest.level === 'success' || latest.level === 'error')) {
+        clearInterval(iv);
+        if (latest.level === 'success' && onSuccess) onSuccess();
+        if (latest.level === 'error') toast(latest.message, 'error');
+      }
+      if (tries >= maxTries) clearInterval(iv);
+    }, 1500);
+  }
+
+  // ── 설정 저장 ─────────────────────────────────────────────
+  function saveSettings() {
+    const data = {
+      GMAIL_USER: document.getElementById('cfg-gmail-user').value.trim(),
+      GMAIL_APP_PASSWORD: document.getElementById('cfg-gmail-pw').value.trim(),
+      RECIPIENTS: document.getElementById('cfg-recipients').value.trim(),
+      NEWS_KEYWORD: document.getElementById('cfg-keyword').value.trim(),
+      NEWS_COUNT: document.getElementById('cfg-count').value.trim(),
+    };
+    fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }).then(() => {
+      const el = document.getElementById('save-status');
+      el.style.opacity = '1';
+      setTimeout(() => el.style.opacity = '0', 2500);
+      fetchStats();
+    });
+  }
+
+  // ── 초기화 ───────────────────────────────────────────────
+  fetchStats();
+  fetchLogs();
+  setInterval(fetchLogs, 3000);   // 3초마다 로그 갱신
+
+  {% if preview_exists %}
+  // 미리보기 탭 진입 시 자동 로드를 위해 상태 기억
+  window._previewReady = true;
+  {% endif %}
+</script>
+</body>
+</html>
